@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use Cake\I18n\DateTime;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
@@ -66,5 +67,35 @@ class StatsdMetricsTable extends Table
     public static function defaultConnectionName(): string
     {
         return 'metrics';
+    }
+
+    /**
+     * Find timeseries results based on a time range and other options.
+     */
+    public function findTimeseries(
+        SelectQuery $query,
+        DateTime $start,
+        DateTime $end,
+        ?string $metricKind = null,
+        ?array $metricNames = null,
+    ): SelectQuery {
+        if ($metricKind !== null) {
+            $query = $query->where(['metric_kind' => $metricKind]);
+        }
+        if ($metricNames !== null) {
+            $query = $query->where(['metric_name IN' => $metricNames]);
+        }
+        $query = $query->select([
+            // Round to 5 second boundary
+            'timestamp' => $query->expr("datetime(ceil(bucket_timestamp / 5) * 5, 'unixepoch')"),
+            'metric_name',
+            'value' => $query->func()->sum('value'),
+        ])->where([
+            'bucket_timestamp <=' => $start->getTimestamp(),
+            'bucket_timestamp >' => $end->getTimestamp(),
+        ])
+        ->groupBy(['timestamp', 'metric_name']);
+
+        return $query;
     }
 }

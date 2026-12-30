@@ -30,26 +30,13 @@ class StatsdMetricsController extends AppController
     {
         $start = DateTime::now();
         // $end = $start->subHours(1);
-        $end = $start->subDays(1);
+        $end = $start->subDays(2);
 
-        // TODO create a finder of this
-        $counters = $this->StatsdMetrics->find();
-        $counters = $counters->select([
-            // Round to 5 second boundary
-            'timestamp' => $counters->expr("datetime(ceil(bucket_timestamp / 5) * 5, 'unixepoch')"),
-            'metric_name',
-            'value' => $counters->func()->sum('value'),
-        ])->where([
-            'metric_kind' => 'c',
-            'bucket_timestamp >=' => $start->getTimestamp(),
-            'bucket_timestamp <' => $end->getTimestamp(),
-        ])
-        ->groupBy(['timestamp', 'metric_name'])
-        ->all();
+        $counters = $this->StatsdMetrics->find('timeseries', metricKind: 'c', start: $start, end: $end);
 
-        $gauges = $this->StatsdMetrics->find();
+        $gauges = $this->StatsdMetrics->find('timeseries', metricKind: 'g', start: $start, end: $end);
 
-        $timers = $this->StatsdMetrics->find();
+        $timers = $this->StatsdMetrics->find('timeseries', metricKind: 'ms', start: $start, end: $end);
 
         $this->set(compact('counters', 'gauges', 'timers'));
     }
