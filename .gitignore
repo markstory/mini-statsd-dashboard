@@ -6,6 +6,10 @@
 /tmp/*
 /vendor/*
 
+/app.sqlite
+/metrics.sqlite
+/test.sqlite
+
 # OS generated files #
 ######################
 .DS_Store
