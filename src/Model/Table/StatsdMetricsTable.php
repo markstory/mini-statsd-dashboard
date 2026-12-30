@@ -5,7 +5,7 @@ namespace App\Model\Table;
 
 use Cake\I18n\DateTime;
 use Cake\ORM\Query\SelectQuery;
-use Cake\ORM\RulesChecker;
+use Cake\ORM\ResultSet;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
 
@@ -71,6 +71,13 @@ class StatsdMetricsTable extends Table
 
     /**
      * Find timeseries results based on a time range and other options.
+     *
+     * Returns a query with result formatters applied that transform
+     * the results to be keyed by metric name, with a list of timeseries data.
+     *
+     * ```php
+     * $data = ['metric_name' => [ [$timestamp, $value], ...], ...];
+     * ```
      */
     public function findTimeseries(
         SelectQuery $query,
@@ -78,6 +85,7 @@ class StatsdMetricsTable extends Table
         DateTime $end,
         ?string $metricKind = null,
         ?array $metricNames = null,
+        int $dataPoints = 500,
     ): SelectQuery {
         if ($metricKind !== null) {
             $query = $query->where(['metric_kind' => $metricKind]);
@@ -85,9 +93,16 @@ class StatsdMetricsTable extends Table
         if ($metricNames !== null) {
             $query = $query->where(['metric_name IN' => $metricNames]);
         }
+        // We show $dataPoints number of records at most.
+        // Figure out a bucket width that gives close to that many points.
+        $windowSeconds = (int)$end->diff($start)->s;
+        $windowWidth = (int)max($windowSeconds / $dataPoints, 1);
+
+        // string interpolation as doing this with expressions is obnoxious.
+        $windowExpression = "datetime(ceil(bucket_timestamp / {$windowWidth}) * {$windowWidth}, 'unixepoch')";
+
         $query = $query->select([
-            // Round to 5 second boundary
-            'timestamp' => $query->expr("datetime(ceil(bucket_timestamp / 5) * 5, 'unixepoch')"),
+            'timestamp' => $query->expr($windowExpression),
             'metric_name',
             'value' => $query->func()->sum('value'),
         ])->where([
@@ -95,6 +110,22 @@ class StatsdMetricsTable extends Table
             'bucket_timestamp >' => $end->getTimestamp(),
         ])
         ->groupBy(['timestamp', 'metric_name']);
+
+        $query->getSelectTypeMap()->addDefaults(['timestamp' => 'datetime']);
+
+        $query = $query->formatResults(function (ResultSet $results) {
+            // Group by metric name, and transform the timeseries data into simple lists.
+            return $results->groupBy(function ($row) {
+                return $row['metric_name'];
+            })->map(function ($values) {
+                $out = [];
+                foreach ($values as $item) {
+                    $out[] = [$item->timestamp, $item->value];
+                }
+
+                return $out;
+            });
+        });
 
         return $query;
     }
