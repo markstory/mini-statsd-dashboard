@@ -415,4 +415,15 @@ return [
         'errorLevel' => null,
         'fixtureStrategy' => null,
     ],
+
+    'Metrics' => [
+        // Default duration in UI
+        'defaultWindow' => '1 hour',
+        // Fallback aggregation method for metrics by type.
+        'defaultAggregation' => [
+            'counter' => 'sum',
+            'gauge' => 'max',
+            'timer' => 'max',
+        ],
+    ],
 ];
