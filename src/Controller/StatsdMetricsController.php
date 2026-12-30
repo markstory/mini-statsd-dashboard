@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Table\StatsdMetricsTable;
+use Cake\I18n\DateTime;
+
 /**
  * StatsdMetrics Controller
  *
@@ -10,6 +13,14 @@ namespace App\Controller;
  */
 class StatsdMetricsController extends AppController
 {
+    public StatsdMetricsTable $StatsdMetrics;
+
+    public function initialize(): void
+    {
+        parent::initialize();
+        $this->StatsdMetrics = $this->fetchTable('StatsdMetrics');
+    }
+
     /**
      * Index method
      *
@@ -17,84 +28,29 @@ class StatsdMetricsController extends AppController
      */
     public function index()
     {
-        $query = $this->StatsdMetrics->find();
-        $statsdMetrics = $this->paginate($query);
+        $start = DateTime::now();
+        // $end = $start->subHours(1);
+        $end = $start->subDays(1);
 
-        $this->set(compact('statsdMetrics'));
-    }
+        // TODO create a finder of this
+        $counters = $this->StatsdMetrics->find();
+        $counters = $counters->select([
+            // Round to 5 second boundary
+            'timestamp' => $counters->expr("datetime(ceil(bucket_timestamp / 5) * 5, 'unixepoch')"),
+            'metric_name',
+            'value' => $counters->func()->sum('value'),
+        ])->where([
+            'metric_kind' => 'c',
+            'bucket_timestamp >=' => $start->getTimestamp(),
+            'bucket_timestamp <' => $end->getTimestamp(),
+        ])
+        ->groupBy(['timestamp', 'metric_name'])
+        ->all();
 
-    /**
-     * View method
-     *
-     * @param string|null $id Statsd Metric id.
-     * @return \Cake\Http\Response|null|void Renders view
-     * @throws \Cake\Datasource\Exception\RecordNotFoundException When record not found.
-     */
-    public function view($id = null)
-    {
-        $statsdMetric = $this->StatsdMetrics->get($id, contain: []);
-        $this->set(compact('statsdMetric'));
-    }
+        $gauges = $this->StatsdMetrics->find();
 
-    /**
-     * Add method
-     *
-     * @return \Cake\Http\Response|null|void Redirects on successful add, renders view otherwise.
-     */
-    public function add()
-    {
-        $statsdMetric = $this->StatsdMetrics->newEmptyEntity();
-        if ($this->request->is('post')) {
-            $statsdMetric = $this->StatsdMetrics->patchEntity($statsdMetric, $this->request->getData());
-            if ($this->StatsdMetrics->save($statsdMetric)) {
-                $this->Flash->success(__('The statsd metric has been saved.'));
+        $timers = $this->StatsdMetrics->find();
 
-                return $this->redirect(['action' => 'index']);
-            }
-            $this->Flash->error(__('The statsd metric could not be saved. Please, try again.'));
-        }
-        $this->set(compact('statsdMetric'));
-    }
-
-    /**
-     * Edit method
-     *
-     * @param string|null $id Statsd Metric id.
-     * @return \Cake\Http\Response|null|void Redirects on successful edit, renders view otherwise.
-     * @throws \Cake\Datasource\Exception\RecordNotFoundException When record not found.
-     */
-    public function edit($id = null)
-    {
-        $statsdMetric = $this->StatsdMetrics->get($id, contain: []);
-        if ($this->request->is(['patch', 'post', 'put'])) {
-            $statsdMetric = $this->StatsdMetrics->patchEntity($statsdMetric, $this->request->getData());
-            if ($this->StatsdMetrics->save($statsdMetric)) {
-                $this->Flash->success(__('The statsd metric has been saved.'));
-
-                return $this->redirect(['action' => 'index']);
-            }
-            $this->Flash->error(__('The statsd metric could not be saved. Please, try again.'));
-        }
-        $this->set(compact('statsdMetric'));
-    }
-
-    /**
-     * Delete method
-     *
-     * @param string|null $id Statsd Metric id.
-     * @return \Cake\Http\Response|null Redirects to index.
-     * @throws \Cake\Datasource\Exception\RecordNotFoundException When record not found.
-     */
-    public function delete($id = null)
-    {
-        $this->request->allowMethod(['post', 'delete']);
-        $statsdMetric = $this->StatsdMetrics->get($id);
-        if ($this->StatsdMetrics->delete($statsdMetric)) {
-            $this->Flash->success(__('The statsd metric has been deleted.'));
-        } else {
-            $this->Flash->error(__('The statsd metric could not be deleted. Please, try again.'));
-        }
-
-        return $this->redirect(['action' => 'index']);
+        $this->set(compact('counters', 'gauges', 'timers'));
     }
 }
