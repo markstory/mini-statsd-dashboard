@@ -7,6 +7,7 @@
  */
 ?>
 <script src="https://cdn.canvasjs.com/canvasjs.min.js"> </script>
+<!-- TODO add date range form -->
 <div class="statsdMetrics index content">
     <h2><?= __('Counters') ?></h2>
     <div class="chart-widget-group">

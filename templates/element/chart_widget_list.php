@@ -33,8 +33,18 @@ use Cake\Utility\Text;
                 title:{
                     text: "<?= h($metric) ?>",
                 },
+                legend: {
+                    cursor: 'pointer',
+                    verticalAlign: 'bottom',
+                    horizontalAlign: 'center',
+                },
+                toolTip: {
+                    shared: true,
+                },
                 data: [{
                     type: "line",
+                    showInLegend: true,
+                    name: '<?= h($metric) ?>',
                     xValueType: 'dateTime',
                     indexLabelFontSize: 16,
                     dataPoints: <?= json_encode($dataPoints) ?>,

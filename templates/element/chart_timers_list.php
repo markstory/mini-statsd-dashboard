@@ -16,32 +16,70 @@ use Cake\Utility\Text;
 <?php foreach ($metrics as $metric => $aggregates) : ?>
     <div class="widget-timer-group">
         <h3><?= h($metric) ?></h3>
-    <?php foreach ($aggregates as $aggregateName => $timeseries) : ?>
-        <?php
-        $metricId = 'chart-' . Text::slug($metric) . '-' . Text::slug($aggregateName);
-        $dataPoints = array_map(function ($item) {
-            return [
-                'x' => $item[0]->getTimestamp() * 1000,
-                'y' => $item[1],
+
+    <?php
+    $widgetSeries = [
+        'count' => ['count'],
+        'timeseries' => ['max', 'upper_95', 'median', 'mean', 'min'],
+    ];
+    $remaining = array_keys($aggregates);
+    foreach ($widgetSeries as $name => $aggs) :
+        $remaining = array_diff($remaining, $aggs);
+    endforeach;
+    if ($remaining) {
+        $widgetSeries['other'] = $remaining;
+    }
+
+    $widgets = [];
+    foreach ($widgetSeries as $widgetName => $batch) :
+        $metricId = 'chart-' . Text::slug($metric) . '-' . Text::slug($widgetName);
+        $widget = [
+            'name' => $widgetName,
+            'id' => $metricId,
+            'data' => [],
+        ];
+        foreach ($batch as $aggregateName) :
+            $visited[] = $aggregateName;
+            $timeseries = $aggregates[$aggregateName] ?? [];
+            $dataPoints = array_map(function ($item) {
+                return [
+                    'x' => $item[0]->getTimestamp() * 1000,
+                    'y' => $item[1],
+                ];
+            }, $timeseries);
+
+            $widget['data'][] = [
+                'type' => 'line',
+                'name' => $aggregateName,
+                'showInLegend' => true,
+                'xValueType' => 'dateTime',
+                'indexLabelFontSize' => 16,
+                'dataPoints' => $dataPoints,
             ];
-        }, $timeseries);
-        ?>
+        endforeach;
+        $widgets[] = $widget;
+    endforeach;
+    ?>
+    <?php foreach ($widgets as $widget) : ?>
         <div class="chart-widget">
-            <div id="<?= h($metricId) ?>" style="height: 300px"> </div>
+            <div id="<?= h($widget['id']) ?>" style="height: 300px"> </div>
             <script type="text/javascript">
             window.addEventListener('DOMContentLoaded', function () {
-                var chart = new CanvasJS.Chart("<?= $metricId ?>", {
+                var chart = new CanvasJS.Chart("<?= $widget['id'] ?>", {
                     animationEnabled: true,
                     theme: "light2",
-                    title:{
-                        text: "<?= h($aggregateName) ?>",
+                    toolTip: {
+                        shared: true,
                     },
-                    data: [{
-                        type: "line",
-                        xValueType: 'dateTime',
-                        indexLabelFontSize: 16,
-                        dataPoints: <?= json_encode($dataPoints) ?>,
-                    }]
+                    title:{
+                        text: "<?= h($widget['name']) ?>",
+                    },
+                    legend: {
+                        cursor: 'pointer',
+                        verticalAlign: 'bottom',
+                        horizontalAlign: 'center',
+                    },
+                    data: <?= json_encode($widget['data']) ?>
                 });
                 chart.render();
             });
