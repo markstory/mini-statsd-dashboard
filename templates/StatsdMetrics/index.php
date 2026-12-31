@@ -8,37 +8,18 @@
 ?>
 <script src="https://cdn.canvasjs.com/canvasjs.min.js"> </script>
 <div class="statsdMetrics index content">
-    <h3><?= __('Counters') ?></h3>
+    <h2><?= __('Counters') ?></h2>
     <div class="chart-widget-group">
         <?= $this->element('chart_widget_list', ['metrics' => $counters]) ?>
     </div>
 
-    <h3><?= __('Gauges') ?></h3>
+    <h2><?= __('Gauges') ?></h2>
     <div class="chart-widget-group">
         <?= $this->element('chart_widget_list', ['metrics' => $gauges]) ?>
     </div>
 
-    <h3><?= __('Timers') ?></h3>
-    <div class="table-responsive">
-        <table>
-            <thead>
-                <tr>
-                    <th>metric_name</th>
-                    <th>bucket_timestamp</th>
-                    <th>value</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($timers as $metric => $timeseries): ?>
-                    <?php foreach ($timeseries as $record): ?>
-                    <tr>
-                        <td><?= h($metric) ?></td>
-                        <td><?= h($record[0]) ?></td>
-                        <td><?= $this->Number->format($record[1]) ?></td>
-                    </tr>
-                    <?php endforeach; ?>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
+    <h2><?= __('Timers') ?></h2>
+    <div class="chart-widget-group">
+        <?= $this->element('chart_timers_list', ['metrics' => $timers]) ?>
     </div>
 </div>

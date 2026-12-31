@@ -109,6 +109,7 @@ class StatsdMetricsTable extends Table
             'bucket_timestamp <=' => $start->getTimestamp(),
             'bucket_timestamp >' => $end->getTimestamp(),
         ])
+        ->orderBy(['timestamp' => 'desc', 'metric_name' => 'asc'])
         ->groupBy(['timestamp', 'metric_name']);
 
         $query->getSelectTypeMap()->addDefaults(['timestamp' => 'datetime']);
@@ -121,6 +122,79 @@ class StatsdMetricsTable extends Table
                 $out = [];
                 foreach ($values as $item) {
                     $out[] = [$item->timestamp, $item->value];
+                }
+
+                return $out;
+            });
+        });
+
+        return $query;
+    }
+
+    /**
+     * Find timeseries results for timers based on a time range and other options.
+     *
+     * Returns a query with result formatters applied that transform
+     * the results to be keyed by metric name, with a list of timeseries data.
+     *
+     * Unlike `find(timeseries)` which uses avg(), this finder uses max()
+     * on the derived aggregates, as avg on an already derived quantile
+     * gives inaccurate values.
+     *
+     * ```php
+     * $data = [
+     *  '$metric_name' => [
+     *   '$aggregate' => [$timestamp, $value],
+     *   ...
+     *  ],
+     *  ...
+     * ];
+     * ```
+     *
+     * The $aggregates are each of the derived metric for the prefix.
+     */
+    public function findTimerTimeseries(
+        SelectQuery $query,
+        DateTime $start,
+        DateTime $end,
+        ?array $metricNames = null,
+        int $dataPoints = 500,
+    ): SelectQuery {
+        if ($metricNames !== null) {
+            // TODO this needs to do prefix matches
+            $query = $query->where(['metric_name IN' => $metricNames]);
+        }
+        // We show $dataPoints number of records at most.
+        // Figure out a bucket width that gives close to that many points.
+        $windowSeconds = (int)$end->diff($start)->s;
+        $windowWidth = (int)max($windowSeconds / $dataPoints, 1);
+
+        // string interpolation as doing this with expressions is obnoxious.
+        $windowExpression = "datetime(ceil(bucket_timestamp / {$windowWidth}) * {$windowWidth}, 'unixepoch')";
+
+        $query = $query->select([
+            'timestamp' => $query->expr($windowExpression),
+            'metric_name',
+            'value' => $query->func()->max('value'),
+        ])->where([
+            'metric_kind' => 'ms',
+            'bucket_timestamp <=' => $start->getTimestamp(),
+            'bucket_timestamp >' => $end->getTimestamp(),
+        ])
+        ->orderBy(['timestamp' => 'desc', 'metric_name' => 'asc'])
+        ->groupBy(['timestamp', 'metric_name']);
+
+        $query->getSelectTypeMap()->addDefaults(['timestamp' => 'datetime']);
+
+        $query = $query->formatResults(function (ResultSet $results) {
+            // Group by metric name, and group each aggregate timeseries data into simple lists.
+            return $results->groupBy(function ($row) {
+                return substr($row['metric_name'], 0, strrpos($row['metric_name'], '.'));
+            })->map(function ($values) {
+                $out = [];
+                foreach ($values as $item) {
+                    $suffix = substr($item['metric_name'], strrpos($item['metric_name'], '.') + 1);
+                    $out[$suffix][] = [$item->timestamp, $item->value];
                 }
 
                 return $out;

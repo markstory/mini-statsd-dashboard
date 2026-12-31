@@ -36,7 +36,7 @@ class StatsdMetricsController extends AppController
 
         $gauges = $this->StatsdMetrics->find('timeseries', metricKind: 'g', start: $start, end: $end);
 
-        $timers = $this->StatsdMetrics->find('timeseries', metricKind: 'ms', start: $start, end: $end);
+        $timers = $this->StatsdMetrics->find('timerTimeseries', start: $start, end: $end);
 
         $this->set(compact('counters', 'gauges', 'timers'));
     }

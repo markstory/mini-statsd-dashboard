@@ -9,7 +9,7 @@ use Cake\Utility\Text;
 ?>
 <?php if (!$metrics->count()): ?>
     <div class="chart-widget-empty">
-        <h3>No metrics available</h3>
+        <p>No metrics available</p>
     </div>
 <?php endif; ?>
 
