@@ -161,8 +161,11 @@ class StatsdMetricsTable extends Table
         int $dataPoints = 500,
     ): SelectQuery {
         if ($metricNames !== null) {
-            // TODO this needs to do prefix matches
-            $query = $query->where(['metric_name IN' => $metricNames]);
+            $conditions = [];
+            foreach ($metricNames as $name) {
+                $conditions[] = ['metric_name LIKE' => "{$name}.%"];
+            }
+            $query = $query->where(['OR' => $conditions]);
         }
         // We show $dataPoints number of records at most.
         // Figure out a bucket width that gives close to that many points.
