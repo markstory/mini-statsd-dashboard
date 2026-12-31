@@ -19,8 +19,8 @@ use Cake\Utility\Text;
 
     <?php
     $widgetSeries = [
-        'count' => ['count'],
         'timeseries' => ['max', 'upper_95', 'median', 'mean', 'min'],
+        'count' => ['count'],
     ];
     $remaining = array_keys($aggregates);
     foreach ($widgetSeries as $name => $aggs) :
