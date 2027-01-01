@@ -7,7 +7,15 @@
  */
 ?>
 <script src="https://cdn.canvasjs.com/canvasjs.min.js"> </script>
-<!-- TODO add date range form -->
+
+<div class="button-bar">
+    <?= $this->Form->create(null, ['url' => $this->request->getPath(), 'class' => 'metrics-date-form']) ?>
+    <?= $this->Form->control('start', ['type' => 'datetime', 'value' => $start]) ?>
+    <?= $this->Form->control('end', ['type' => 'datetime', 'value' => $end]) ?>
+    <?= $this->Form->submit('Update') ?>
+    <?= $this->Form->end() ?>
+</div>
+
 <div class="statsdMetrics index content">
     <h2><?= __('Counters') ?></h2>
     <div class="chart-widget-group">

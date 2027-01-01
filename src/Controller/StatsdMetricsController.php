@@ -38,6 +38,6 @@ class StatsdMetricsController extends AppController
 
         $timers = $this->StatsdMetrics->find('timerTimeseries', start: $start, end: $end);
 
-        $this->set(compact('counters', 'gauges', 'timers'));
+        $this->set(compact('counters', 'gauges', 'timers', 'start', 'end'));
     }
 }
