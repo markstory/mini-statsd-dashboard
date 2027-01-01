@@ -1,0 +1,9 @@
+:root {
+    --gap: 10px;
+}
+.chart-widget-group {
+    margin-bottom: calc(var(--gap) * 4);
+}
+.chart-widget {
+    margin-bottom: calc(var(--gap) * 3);
+}
