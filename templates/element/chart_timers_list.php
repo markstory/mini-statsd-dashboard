@@ -22,7 +22,10 @@ use Cake\Utility\Text;
         'timeseries' => ['max', 'upper_95', 'median', 'mean', 'min'],
         'count' => ['count'],
     ];
-    $remaining = array_keys($aggregates);
+    $skipSeries = ['stddev'];
+
+    // Remove the skipped metrics and then find any ungrouped metrics
+    $remaining = array_diff(array_keys($aggregates), $skipSeries);
     foreach ($widgetSeries as $name => $aggs) :
         $remaining = array_diff($remaining, $aggs);
     endforeach;
