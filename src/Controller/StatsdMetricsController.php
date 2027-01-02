@@ -8,7 +8,6 @@ use Cake\Core\Configure;
 use Cake\Http\Exception\BadRequestException;
 use Cake\I18n\DateTime;
 use Cake\Validation\Validation;
-use DateInterval;
 use DateTimeZone;
 
 /**
@@ -33,29 +32,11 @@ class StatsdMetricsController extends AppController
      */
     public function index()
     {
-        $end = DateTime::now();
-        $endStr = $this->request->getQuery('end');
-        if ($endStr) {
-            if (!Validation::datetime($endStr) && !is_numeric($endStr)) {
-                throw new BadRequestException('Invalid end parameter. Use a datetime');
-            }
-            if (is_numeric($endStr)) {
-                $endStr = '@' . (int)$endStr;
-            }
-            $end = DateTime::parse($endStr);
-        }
+        $end = $this->parseDateParam('end', DateTime::now());
 
         $start = $end->modify(Configure::read('Metrics.defaultWindow'));
-        $startStr = $this->request->getQuery('start');
-        if ($startStr) {
-            if (!Validation::datetime($startStr) && !is_numeric($startStr)) {
-                throw new BadRequestException('Invalid start parameter. Use a datetime');
-            }
-            if (is_numeric($startStr)) {
-                $startStr = '@' . (int)$startStr;
-            }
-            $start = DateTime::parse($startStr);
-        }
+        $start = $this->parseDateParam('start', $start);
+
         if ($start->greaterThanOrEquals($end)) {
             throw new BadRequestException('end must be after start');
         }
@@ -69,5 +50,27 @@ class StatsdMetricsController extends AppController
         $end = $end->setTimezone($tz);
 
         $this->set(compact('counters', 'gauges', 'timers', 'start', 'end'));
+    }
+
+    /**
+     * Extract a datetime out of a query string parameter or use a default.
+     */
+    protected function parseDateParam(string $name, DateTime $default): DateTime
+    {
+        $value = $default;
+        $strVal = $this->request->getQuery($name);
+        $timezone = new DateTimeZone(Configure::read('Metrics.displayTimezone'));
+        if ($strVal) {
+            if (!Validation::datetime($strVal) && !is_numeric($strVal)) {
+                throw new BadRequestException("Invalid {$name} parameter. Use a datetime");
+            }
+            if (is_numeric($strVal)) {
+                $strVal = '@' . (int)$strVal;
+            }
+
+            return DateTime::parse($strVal, $timezone);
+        }
+
+        return $value->setTimezone($timezone);
     }
 }
