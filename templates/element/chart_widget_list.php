@@ -41,6 +41,19 @@ use Cake\Utility\Text;
                 toolTip: {
                     shared: true,
                 },
+                zoomEnabled: true,
+                rangeChanging: function (e) {
+                    let {viewportMinimum, viewportMaximum} = e.axisX[0];
+
+                    let urlParams = new URLSearchParams({
+                        start: (viewportMinimum / 1000).toFixed(),
+                        end: (viewportMaximum / 1000).toFixed()
+                    });
+                    let url = location.pathname + '?' + urlParams
+                    console.log('push state change', url);
+
+                    history.pushState(urlParams.toString(), '', url);
+                },
                 data: [{
                     type: "line",
                     showInLegend: true,
