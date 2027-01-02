@@ -45,10 +45,6 @@ class StatsdMetricsController extends AppController
         $gauges = $this->StatsdMetrics->find('timeseries', metricKind: 'g', start: $start, end: $end);
         $timers = $this->StatsdMetrics->find('timerTimeseries', start: $start, end: $end);
 
-        $tz = new DateTimeZone(Configure::read('Metrics.displayTimezone'));
-        $start = $start->setTimezone($tz);
-        $end = $end->setTimezone($tz);
-
         $this->set(compact('counters', 'gauges', 'timers', 'start', 'end'));
     }
 
