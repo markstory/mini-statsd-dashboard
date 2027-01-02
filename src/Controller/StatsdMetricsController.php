@@ -60,10 +60,12 @@ class StatsdMetricsController extends AppController
             if (!Validation::datetime($strVal) && !is_numeric($strVal)) {
                 throw new BadRequestException("Invalid {$name} parameter. Use a datetime");
             }
-            if (is_numeric($strVal)) {
-                $strVal = '@' . (int)$strVal;
+            // UTC timestamp
+            if (is_numeric($strVal) && preg_match('/^[0-9][0-9]*\z/', $strVal)) {
+                return DateTime::parse('@' . (int)$strVal)->setTimezone($timezone);
             }
 
+            // Assume local timezone
             return DateTime::parse($strVal, $timezone);
         }
 
