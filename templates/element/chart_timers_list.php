@@ -4,7 +4,7 @@ declare(strict_types=1);
 use Cake\Utility\Text;
 
 /**
-     * @var iterable<string, array<string, array<string, array<int, \Cake\I18n\DateTime|int>>>> $metrics
+ * @var iterable<string, array<string, array<string, array<int, \Cake\I18n\DateTime|int>>>> $metrics
  */
 ?>
 <?php if (!$metrics->count()): ?>
@@ -16,7 +16,6 @@ use Cake\Utility\Text;
 <?php foreach ($metrics as $metric => $aggregates) : ?>
     <div class="widget-timer-group">
         <h3><?= h($metric) ?></h3>
-
     <?php
     $widgetSeries = [
         'timeseries' => ['max', 'upper_95', 'median', 'mean', 'min'],
@@ -26,7 +25,7 @@ use Cake\Utility\Text;
 
     // Remove the skipped metrics and then find any ungrouped metrics
     $remaining = array_diff(array_keys($aggregates), $skipSeries);
-    foreach ($widgetSeries as $name => $aggs) :
+    foreach ($widgetSeries as $aggs) :
         $remaining = array_diff($remaining, $aggs);
     endforeach;
     if ($remaining) {
