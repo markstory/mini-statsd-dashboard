@@ -9,7 +9,7 @@
 <script src="https://cdn.canvasjs.com/canvasjs.min.js"> </script>
 
 <div class="button-bar">
-    <?= $this->Form->create(null, ['url' => $this->request->getPath(), 'class' => 'metrics-date-form']) ?>
+    <?= $this->Form->create(null, ['method' => 'get', 'url' => $this->request->getPath(), 'class' => 'metrics-date-form']) ?>
     <?= $this->Form->control('start', ['type' => 'datetime', 'value' => $start]) ?>
     <?= $this->Form->control('end', ['type' => 'datetime', 'value' => $end]) ?>
     <?= $this->Form->submit('Update') ?>

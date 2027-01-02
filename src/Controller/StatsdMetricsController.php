@@ -4,9 +4,12 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Table\StatsdMetricsTable;
+use Cake\Core\Configure;
 use Cake\Http\Exception\BadRequestException;
 use Cake\I18n\DateTime;
 use Cake\Validation\Validation;
+use DateInterval;
+use DateTimeZone;
 
 /**
  * StatsdMetrics Controller
@@ -30,17 +33,6 @@ class StatsdMetricsController extends AppController
      */
     public function index()
     {
-        $start = DateTime::parse('-2 days');
-        $startStr = $this->request->getQuery('start');
-        if ($startStr) {
-            if (!Validation::datetime($startStr) && !is_numeric($startStr)) {
-                throw new BadRequestException('Invalid start parameter. Use a datetime');
-            }
-            if (is_numeric($startStr)) {
-                $startStr = '@' . (int)$startStr;
-            }
-            $start = DateTime::parse($startStr);
-        }
         $end = DateTime::now();
         $endStr = $this->request->getQuery('end');
         if ($endStr) {
@@ -52,6 +44,18 @@ class StatsdMetricsController extends AppController
             }
             $end = DateTime::parse($endStr);
         }
+
+        $start = $end->modify(Configure::read('Metrics.defaultWindow'));
+        $startStr = $this->request->getQuery('start');
+        if ($startStr) {
+            if (!Validation::datetime($startStr) && !is_numeric($startStr)) {
+                throw new BadRequestException('Invalid start parameter. Use a datetime');
+            }
+            if (is_numeric($startStr)) {
+                $startStr = '@' . (int)$startStr;
+            }
+            $start = DateTime::parse($startStr);
+        }
         if ($start->greaterThanOrEquals($end)) {
             throw new BadRequestException('end must be after start');
         }
@@ -59,6 +63,10 @@ class StatsdMetricsController extends AppController
         $counters = $this->StatsdMetrics->find('timeseries', metricKind: 'c', start: $start, end: $end);
         $gauges = $this->StatsdMetrics->find('timeseries', metricKind: 'g', start: $start, end: $end);
         $timers = $this->StatsdMetrics->find('timerTimeseries', start: $start, end: $end);
+
+        $tz = new DateTimeZone(Configure::read('Metrics.displayTimezone'));
+        $start = $start->setTimezone($tz);
+        $end = $end->setTimezone($tz);
 
         $this->set(compact('counters', 'gauges', 'timers', 'start', 'end'));
     }

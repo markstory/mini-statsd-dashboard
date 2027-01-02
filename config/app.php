@@ -418,12 +418,8 @@ return [
 
     'Metrics' => [
         // Default duration in UI
-        'defaultWindow' => '1 hour',
-        // Fallback aggregation method for metrics by type.
-        'defaultAggregation' => [
-            'counter' => 'sum',
-            'gauge' => 'max',
-            'timer' => 'max',
-        ],
+        'defaultWindow' => '-1 hour',
+        // User timezone for datetimes
+        'displayTimezone' => 'America/New_York',
     ],
 ];
