@@ -50,9 +50,7 @@ use Cake\Utility\Text;
                         end: (viewportMaximum / 1000).toFixed()
                     });
                     let url = location.pathname + '?' + urlParams
-                    console.log('push state change', url);
-
-                    history.pushState(urlParams.toString(), '', url);
+                    location.assign(url);
                 },
                 data: [{
                     type: "line",
