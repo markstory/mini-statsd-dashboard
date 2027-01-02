@@ -106,8 +106,8 @@ class StatsdMetricsTable extends Table
             'metric_name',
             'value' => $query->func()->sum('value'),
         ])->where([
-            'bucket_timestamp <=' => $start->getTimestamp(),
-            'bucket_timestamp >' => $end->getTimestamp(),
+            'bucket_timestamp >=' => $start->getTimestamp(),
+            'bucket_timestamp <' => $end->getTimestamp(),
         ])
         ->orderBy(['timestamp' => 'desc', 'metric_name' => 'asc'])
         ->groupBy(['timestamp', 'metric_name']);
@@ -181,8 +181,8 @@ class StatsdMetricsTable extends Table
             'value' => $query->func()->max('value'),
         ])->where([
             'metric_kind' => 'ms',
-            'bucket_timestamp <=' => $start->getTimestamp(),
-            'bucket_timestamp >' => $end->getTimestamp(),
+            'bucket_timestamp >=' => $start->getTimestamp(),
+            'bucket_timestamp <' => $end->getTimestamp(),
         ])
         ->orderBy(['timestamp' => 'desc', 'metric_name' => 'asc'])
         ->groupBy(['timestamp', 'metric_name']);
